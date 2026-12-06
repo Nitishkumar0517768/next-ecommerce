@@ -3,6 +3,8 @@
 import { useState } from "react";
 import Image from "next/image";
 import type { ProductDTO } from "@/types";
+import { useCartStore } from "@/lib/stores/cart.store";
+import { WishlistButton } from "@/components/cart/WishlistButton";
 
 export function ProductDetailControls({ product }: { product: ProductDTO }) {
   const [selectedImage, setSelectedImage] = useState(0);
@@ -10,8 +12,25 @@ export function ProductDetailControls({ product }: { product: ProductDTO }) {
     product.variants[0]?.value ?? ""
   );
   const [quantity, setQuantity] = useState(1);
+  const [added, setAdded] = useState(false);
 
+  const addItem = useCartStore((s) => s.addItem);
   const isOutOfStock = product.stock <= 0;
+
+  function handleAddToCart() {
+    if (isOutOfStock) return;
+    addItem({
+      productId: product._id,
+      name: product.name,
+      price: product.price,
+      image: product.images[0] || "",
+      variant: selectedVariant,
+      quantity,
+      stock: product.stock,
+    });
+    setAdded(true);
+    setTimeout(() => setAdded(false), 2000);
+  }
 
   return (
     <div className="grid gap-8 md:grid-cols-2">
@@ -106,7 +125,7 @@ export function ProductDetailControls({ product }: { product: ProductDTO }) {
           </div>
         )}
 
-        <div className="mt-6 flex items-center gap-4">
+        <div className="mt-6 flex items-center gap-3">
           <div className="flex items-center rounded-lg border border-zinc-300 bg-white">
             <button
               type="button"
@@ -134,10 +153,17 @@ export function ProductDetailControls({ product }: { product: ProductDTO }) {
           <button
             type="button"
             disabled={isOutOfStock}
+            onClick={handleAddToCart}
             className="flex-1 rounded-lg bg-zinc-900 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:bg-zinc-300"
           >
-            {isOutOfStock ? "Out of stock" : "Add to Cart"}
+            {isOutOfStock
+              ? "Out of stock"
+              : added
+                ? "Added to Cart!"
+                : "Add to Cart"}
           </button>
+
+          <WishlistButton productId={product._id} className="p-2.5" />
         </div>
       </div>
     </div>

@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import { Menu, X, ShoppingBag, Heart, User, Shield, LogOut } from "lucide-react";
 import type { SessionUser } from "@/lib/auth-helpers";
 import { signOut } from "next-auth/react";
+import { CartBadge } from "@/components/cart/CartBadge";
 
 const navLinks = [
   { href: "/", label: "Home" },
@@ -73,6 +74,7 @@ export function NavbarClient({ user }: { user: SessionUser | null }) {
             className="relative rounded-lg p-2 text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
           >
             <ShoppingBag className="h-5 w-5" />
+            <CartBadge />
           </Link>
 
           <div className="hidden items-center gap-2 md:flex">
