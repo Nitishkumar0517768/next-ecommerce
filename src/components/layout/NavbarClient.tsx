@@ -8,6 +8,8 @@ import { Menu, X, ShoppingBag, Heart, User, Shield, LogOut } from "lucide-react"
 import type { SessionUser } from "@/lib/auth-helpers";
 import { signOut } from "next-auth/react";
 import { CartBadge } from "@/components/cart/CartBadge";
+import { CartSync } from "@/components/cart/CartSync";
+import { useCartStore } from "@/lib/stores/cart.store";
 
 const navLinks = [
   { href: "/", label: "Home" },
@@ -25,11 +27,14 @@ export function NavbarClient({ user }: { user: SessionUser | null }) {
     href === "/" ? pathname === "/" : pathname.startsWith(href);
 
   async function handleLogout() {
+    useCartStore.getState().clearCart();
+    sessionStorage.removeItem("novamart-cart-synced-user");
     await signOut({ callbackUrl: "/" });
   }
 
   return (
     <header className="sticky top-0 z-40 border-b border-zinc-200 bg-white/95 backdrop-blur">
+      <CartSync userId={user?.id ?? null} />
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <div className="flex items-center gap-8">
           <Link href="/" className="flex items-center">
