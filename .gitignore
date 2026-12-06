@@ -31,7 +31,21 @@ yarn-error.log*
 .pnpm-debug.log*
 
 # env files (can opt-in for committing if needed)
-.env*
+.env
+.env.local
+.env*.local
+!.env.example
+
+# local docs & agent folders
+PRD.md
+prd.md
+MASTER_PROMPT.md
+ASSIGNMENT.md
+assignment.md
+FLOW_EXPLANATION.md
+.antigravity/
+.gemini/
+.agent/
 
 # vercel
 .vercel
