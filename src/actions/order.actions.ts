@@ -3,9 +3,14 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth-helpers";
-import { createOrder } from "@/lib/services/order.service";
+import {
+  createOrder,
+  OrderServiceError,
+  transitionOrderStatus,
+} from "@/lib/services/order.service";
 import {
   checkoutAddressSchema,
+  statusReasonSchema,
   type CheckoutAddressFormValues,
 } from "@/lib/validations/order";
 import type { ActionResult } from "@/types";
@@ -65,4 +70,79 @@ export async function placeOrderAction(
   }
 
   redirect(`/orders/${createdOrderId}/success`);
+}
+
+export async function cancelOrderAction(
+  orderId: string,
+  reason: string
+): Promise<ActionResult> {
+  const user = await requireUser();
+  const parsed = statusReasonSchema.safeParse({ reason });
+  if (!parsed.success) {
+    return {
+      success: false,
+      message: parsed.error.flatten().fieldErrors.reason?.[0] ?? "Reason required",
+    };
+  }
+
+  try {
+    await transitionOrderStatus({
+      orderId,
+      toStatus: "CANCELLED",
+      actorId: user.id,
+      actorRole: "USER",
+      reason: parsed.data.reason,
+    });
+
+    revalidatePath("/orders");
+    revalidatePath(`/orders/${orderId}`);
+    revalidatePath("/products");
+    revalidatePath("/admin");
+    revalidatePath("/admin/orders");
+
+    return { success: true, message: "Order cancelled and stock restored." };
+  } catch (error) {
+    if (error instanceof OrderServiceError) {
+      return { success: false, message: error.message };
+    }
+    console.error("cancelOrderAction error:", error);
+    return { success: false, message: "Failed to cancel order." };
+  }
+}
+
+export async function requestReturnAction(
+  orderId: string,
+  reason: string
+): Promise<ActionResult> {
+  const user = await requireUser();
+  const parsed = statusReasonSchema.safeParse({ reason });
+  if (!parsed.success) {
+    return {
+      success: false,
+      message: parsed.error.flatten().fieldErrors.reason?.[0] ?? "Reason required",
+    };
+  }
+
+  try {
+    await transitionOrderStatus({
+      orderId,
+      toStatus: "RETURN_REQUESTED",
+      actorId: user.id,
+      actorRole: "USER",
+      reason: parsed.data.reason,
+    });
+
+    revalidatePath("/orders");
+    revalidatePath(`/orders/${orderId}`);
+    revalidatePath("/admin");
+    revalidatePath("/admin/orders");
+
+    return { success: true, message: "Return request submitted." };
+  } catch (error) {
+    if (error instanceof OrderServiceError) {
+      return { success: false, message: error.message };
+    }
+    console.error("requestReturnAction error:", error);
+    return { success: false, message: "Failed to submit return request." };
+  }
 }

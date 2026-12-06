@@ -4,9 +4,19 @@ import connectDB from "@/lib/mogodb";
 import Cart from "@/models/Cart";
 import Order from "@/models/Order";
 import Product from "@/models/Porduct";
+import RevenueEntry from "@/models/RevenueEntry";
 import { clearDbCart } from "@/lib/services/cart.service";
+import { canTransition, reasonRequired } from "@/lib/order-status";
 import type { CheckoutAddressInput } from "@/lib/validations/order";
 import type { OrderDTO, OrderStatus, UserRole } from "@/types";
+
+export class OrderServiceError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
 
 export function serializeOrder(doc: Record<string, unknown>): OrderDTO {
   const userField = doc.user;
@@ -216,4 +226,212 @@ export async function getOrderByIdForViewer(
   }
 
   return serializeOrder(doc as unknown as Record<string, unknown>);
+}
+
+export async function getUserOrders(
+  userId: string,
+  filterGroup = "all"
+): Promise<OrderDTO[]> {
+  await connectDB();
+
+  const filter: Record<string, unknown> = { user: userId };
+  if (filterGroup === "active") {
+    filter.status = { $in: ["PENDING", "CONFIRMED", "SHIPPED"] };
+  } else if (filterGroup === "delivered") {
+    filter.status = "DELIVERED";
+  } else if (filterGroup === "cancelled") {
+    filter.status = { $in: ["CANCELLED", "REJECTED"] };
+  } else if (filterGroup === "returns") {
+    filter.status = {
+      $in: ["RETURN_REQUESTED", "RETURNED", "RETURN_REJECTED"],
+    };
+  }
+
+  const docs = await Order.find(filter).sort({ createdAt: -1 }).lean();
+  return docs.map((d) => serializeOrder(d as unknown as Record<string, unknown>));
+}
+
+export async function getAdminOrders(params: {
+  status?: string;
+  search?: string;
+  page?: number;
+  limit?: number;
+}) {
+  await connectDB();
+
+  const { status = "PENDING", search = "", page = 1, limit = 10 } = params;
+  const filter: Record<string, unknown> = {};
+
+  if (status && status !== "ALL") {
+    filter.status = status;
+  }
+
+  if (search.trim()) {
+    const trimmed = search.trim();
+    filter.$or = [{ orderNumber: { $regex: trimmed, $options: "i" } }];
+  }
+
+  const skip = (page - 1) * limit;
+
+  // Populate user so we can also filter by customer email when searching
+  if (search.trim()) {
+    const allMatching = await Order.find(
+      status && status !== "ALL" ? { status: status as OrderStatus } : {}
+    )
+      .populate("user", "name email")
+      .sort({ createdAt: -1 })
+      .lean();
+
+    const lower = search.trim().toLowerCase();
+    const filtered = allMatching.filter((o) => {
+      const orderNum = String(o.orderNumber ?? "").toLowerCase();
+      const email =
+        o.user && typeof o.user === "object" && "email" in o.user
+          ? String((o.user as unknown as Record<string, unknown>).email ?? "").toLowerCase()
+          : "";
+      return orderNum.includes(lower) || email.includes(lower);
+    });
+
+    const total = filtered.length;
+    const paged = filtered.slice(skip, skip + limit);
+    return {
+      orders: paged.map((d) => serializeOrder(d as unknown as Record<string, unknown>)),
+      pagination: {
+        total,
+        page,
+        limit,
+        totalPages: Math.max(1, Math.ceil(total / limit)),
+      },
+    };
+  }
+
+  const [docs, total] = await Promise.all([
+    Order.find(filter)
+      .populate("user", "name email")
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit)
+      .lean(),
+    Order.countDocuments(filter),
+  ]);
+
+  return {
+    orders: docs.map((d) => serializeOrder(d as unknown as Record<string, unknown>)),
+    pagination: {
+      total,
+      page,
+      limit,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
+    },
+  };
+}
+
+export async function transitionOrderStatus(params: {
+  orderId: string;
+  toStatus: OrderStatus;
+  actorId: string;
+  actorRole: UserRole;
+  reason?: string;
+}): Promise<OrderDTO> {
+  await connectDB();
+
+  const { orderId, toStatus, actorId, actorRole, reason = "" } = params;
+
+  if (!mongoose.Types.ObjectId.isValid(orderId)) {
+    throw new OrderServiceError("Order not found", 404);
+  }
+
+  const order = await Order.findById(orderId).lean();
+  if (!order) {
+    throw new OrderServiceError("Order not found", 404);
+  }
+
+  if (actorRole === "USER" && String(order.user) !== actorId) {
+    throw new OrderServiceError("Order not found", 404);
+  }
+
+  const currentStatus = order.status as OrderStatus;
+  const allowed = canTransition(
+    currentStatus,
+    toStatus,
+    actorRole,
+    order.deliveredAt ?? null
+  );
+
+  if (!allowed) {
+    throw new OrderServiceError(
+      `Transition from ${currentStatus} to ${toStatus} is not allowed`,
+      409
+    );
+  }
+
+  const trimmedReason = reason.trim();
+  if (reasonRequired(toStatus) && trimmedReason.length < 3) {
+    throw new OrderServiceError(
+      "A reason (at least 3 characters) is required for this action",
+      400
+    );
+  }
+
+  const setFields: Record<string, unknown> = { status: toStatus };
+  if (toStatus === "DELIVERED") {
+    setFields.deliveredAt = new Date();
+  }
+
+  const updated = await Order.findOneAndUpdate(
+    { _id: orderId, status: currentStatus },
+    {
+      $set: setFields,
+      $push: {
+        statusHistory: {
+          status: toStatus,
+          changedBy: new mongoose.Types.ObjectId(actorId),
+          role: actorRole,
+          note: trimmedReason || `Status updated to ${toStatus}`,
+          changedAt: new Date(),
+        },
+      },
+    },
+    { returnDocument: "after" }
+  )
+    .populate("user", "name email")
+    .lean();
+
+  if (!updated) {
+    throw new OrderServiceError(
+      "Order status changed concurrently. Please refresh and try again.",
+      409
+    );
+  }
+
+  // Restore stock on CANCELLED, REJECTED, or RETURNED
+  if (
+    toStatus === "CANCELLED" ||
+    toStatus === "REJECTED" ||
+    toStatus === "RETURNED"
+  ) {
+    for (const item of order.items) {
+      await Product.updateOne(
+        { _id: item.product },
+        { $inc: { stock: item.quantity } }
+      );
+    }
+  }
+
+  // Record revenue ledger entries
+  if (toStatus === "DELIVERED") {
+    await RevenueEntry.create({
+      order: order._id,
+      type: "SALE",
+      amount: order.total,
+    });
+  } else if (toStatus === "RETURNED") {
+    await RevenueEntry.create({
+      order: order._id,
+      type: "REFUND",
+      amount: -order.total,
+    });
+  }
+
+  return serializeOrder(updated as unknown as Record<string, unknown>);
 }
