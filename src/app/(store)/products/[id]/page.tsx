@@ -11,6 +11,7 @@ import { ProductDetailControls } from "@/components/store/ProductDetailControls"
 import { ProductCard } from "@/components/store/ProductCard";
 import { BackButton } from "@/components/store/BackButton";
 import { CollapsibleSection } from "@/components/store/CollapsibleSection";
+import { ProductReviewsSection } from "@/components/store/ProductReviewsSection";
 
 export async function generateStaticParams() {
   const ids = await getAllActiveProductIds(10);
@@ -101,6 +102,18 @@ async function ProductDetailContent({
           </div>
         </dl>
       </CollapsibleSection>
+
+      <Suspense
+        fallback={
+          <div className="h-48 animate-pulse rounded-xl bg-zinc-100" />
+        }
+      >
+        <ProductReviewsSection
+          productId={product._id}
+          rating={product.rating}
+          numReviews={product.numReviews}
+        />
+      </Suspense>
 
       <Suspense
         fallback={
