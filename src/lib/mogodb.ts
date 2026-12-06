@@ -10,7 +10,6 @@ interface MongooseCache{
     conn: typeof mongoose | null;
     promise: Promise<typeof mongoose> | null;
 }
-console.log(typeof mongoose);
 
 declare global {
     var mongooseCache: MongooseCache | undefined;
@@ -35,7 +34,6 @@ async function connectDB() : Promise<typeof mongoose> {
 
     try{
         cached.conn = await cached.promise;
-        console.log("MongoDB connected successfully");
         return cached.conn;
     }
     catch(error){

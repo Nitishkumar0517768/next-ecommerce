@@ -1,6 +1,40 @@
 import mongoose, { Schema, Model } from "mongoose";
+import type { OrderStatus, ShippingAddress, UserRole } from "@/types";
 
-const orderSchema = new Schema(
+export interface IOrderItem {
+  product: mongoose.Types.ObjectId;
+  name: string;
+  image: string;
+  price: number;
+  variant: string;
+  quantity: number;
+}
+
+export interface IStatusHistoryEntry {
+  status: OrderStatus;
+  changedBy?: mongoose.Types.ObjectId;
+  role?: UserRole;
+  note: string;
+  changedAt: Date;
+}
+
+export interface IOrder {
+  orderNumber: string;
+  user: mongoose.Types.ObjectId;
+  items: IOrderItem[];
+  shippingAddress: ShippingAddress;
+  subtotal: number;
+  shippingFee: number;
+  total: number;
+  paymentMethod: "COD";
+  status: OrderStatus;
+  statusHistory: IStatusHistoryEntry[];
+  deliveredAt: Date | null;
+  createdAt?: Date;
+  updatedAt?: Date;
+}
+
+const orderSchema = new Schema<IOrder>(
   {
     orderNumber: {
       type: String,
@@ -60,6 +94,7 @@ const orderSchema = new Schema(
         "REJECTED",
         "RETURN_REQUESTED",
         "RETURNED",
+        "RETURN_REJECTED",
       ],
       default: "PENDING",
       index: true,
@@ -92,7 +127,7 @@ const orderSchema = new Schema(
 orderSchema.index({ user: 1 });
 orderSchema.index({ status: 1 });
 
-const Order: Model<any> =
-  mongoose.models.Order || mongoose.model("Order", orderSchema);
+const Order: Model<IOrder> =
+  mongoose.models.Order || mongoose.model<IOrder>("Order", orderSchema);
 
 export default Order;

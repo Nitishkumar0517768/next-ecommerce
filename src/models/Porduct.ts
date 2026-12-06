@@ -33,10 +33,12 @@ const productSchema = new Schema<IProduct>(
     ],
     rating: { type: Number, default: 0, min: 0, max: 5 },
     numReviews: { type: Number, default: 0 },
-    isActive: { type: Boolean, default: true },
+    isActive: { type: Boolean, default: true, index: true },
   },
   { timestamps: true }
 );
+
+productSchema.index({ name: "text", description: "text" });
 
 const Product: Model<IProduct> =
   mongoose.models.Product ||
