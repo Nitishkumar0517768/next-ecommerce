@@ -3,11 +3,14 @@
 import bcrypt from "bcryptjs";
 import { AuthError } from "next-auth";
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { signIn } from "@/auth";
+import { AuthError as AppAuthError, requireUser } from "@/lib/auth-helpers";
 import connectDB from "@/lib/mogodb";
 import User from "@/models/User";
 import { loginSchema, registerSchema } from "@/lib/validations/auth";
 import type { ActionResult } from "@/types";
+import { z } from "zod";
 
 export async function registerAction(
   _prevState: ActionResult,
@@ -123,4 +126,47 @@ export async function googleSignInAction(formData: FormData) {
   const callbackUrl = String(formData.get("callbackUrl") ?? "/");
   const safeRedirect = callbackUrl.startsWith("/") ? callbackUrl : "/";
   await signIn("google", { redirectTo: safeRedirect });
+}
+
+const updateProfileSchema = z.object({
+  name: z.string().trim().min(2, "Name must be at least 2 characters").max(60),
+});
+
+export async function updateProfileAction(
+  _prevState: ActionResult,
+  formData: FormData
+): Promise<ActionResult> {
+  let userId: string;
+  try {
+    const user = await requireUser();
+    userId = user.id;
+  } catch (error) {
+    if (error instanceof AppAuthError) {
+      return { success: false, message: error.message };
+    }
+    return { success: false, message: "Authentication required" };
+  }
+
+  const parsed = updateProfileSchema.safeParse({
+    name: String(formData.get("name") ?? ""),
+  });
+
+  if (!parsed.success) {
+    return {
+      success: false,
+      message: "Please fix the errors below",
+      fieldErrors: parsed.error.flatten().fieldErrors,
+    };
+  }
+
+  try {
+    await connectDB();
+    await User.findByIdAndUpdate(userId, { name: parsed.data.name });
+    revalidatePath("/account");
+    revalidatePath("/");
+    return { success: true, message: "Profile updated successfully." };
+  } catch (error) {
+    console.error("updateProfileAction error:", error);
+    return { success: false, message: "Failed to update profile." };
+  }
 }

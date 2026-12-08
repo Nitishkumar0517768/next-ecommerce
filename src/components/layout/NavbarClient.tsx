@@ -4,12 +4,10 @@ import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { Menu, X, ShoppingBag, Heart, User, Shield, LogOut } from "lucide-react";
+import { Menu, X, ShoppingBag, Heart, Package, Shield } from "lucide-react";
 import type { SessionUser } from "@/lib/auth-helpers";
-import { signOut } from "next-auth/react";
 import { CartBadge } from "@/components/cart/CartBadge";
 import { CartSync } from "@/components/cart/CartSync";
-import { useCartStore } from "@/lib/stores/cart.store";
 
 const navLinks = [
   { href: "/", label: "Home" },
@@ -19,6 +17,12 @@ const navLinks = [
   { href: "/contact", label: "Contact" },
 ];
 
+function getFirstInitial(name?: string, email?: string) {
+  const firstWord = name?.trim().split(/\s+/)[0];
+  const letter = firstWord?.[0] || email?.[0] || "U";
+  return letter.toUpperCase();
+}
+
 export function NavbarClient({ user }: { user: SessionUser | null }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -26,11 +30,7 @@ export function NavbarClient({ user }: { user: SessionUser | null }) {
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname.startsWith(href);
 
-  async function handleLogout() {
-    useCartStore.getState().clearCart();
-    sessionStorage.removeItem("novamart-cart-synced-user");
-    await signOut({ callbackUrl: "/" });
-  }
+  const initial = user ? getFirstInitial(user.name, user.email) : "";
 
   return (
     <header className="sticky top-0 z-40 border-b border-zinc-200 bg-white/95 backdrop-blur">
@@ -98,17 +98,17 @@ export function NavbarClient({ user }: { user: SessionUser | null }) {
                   href="/orders"
                   className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 px-3 py-1.5 text-sm font-medium text-zinc-700 hover:bg-zinc-50"
                 >
-                  <User className="h-4 w-4" />
+                  <Package className="h-4 w-4" />
                   My Orders
                 </Link>
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
+                <Link
+                  href="/account"
+                  aria-label="Profile"
+                  title="Profile"
+                  className="flex h-9 w-9 items-center justify-center rounded-full bg-zinc-900 text-sm font-bold text-white transition hover:bg-zinc-700"
                 >
-                  <LogOut className="h-4 w-4" />
-                  Logout
-                </button>
+                  {initial}
+                </Link>
               </>
             ) : (
               <>
@@ -178,17 +178,13 @@ export function NavbarClient({ user }: { user: SessionUser | null }) {
                 <Link
                   href="/account"
                   onClick={() => setMobileOpen(false)}
-                  className="rounded-lg px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-50"
+                  className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-50"
                 >
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-zinc-900 text-xs font-bold text-white">
+                    {initial}
+                  </span>
                   Profile
                 </Link>
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  className="rounded-lg px-3 py-2 text-left text-sm font-medium text-red-600 hover:bg-red-50"
-                >
-                  Logout
-                </button>
               </>
             ) : (
               <>

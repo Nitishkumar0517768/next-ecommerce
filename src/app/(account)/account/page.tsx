@@ -1,29 +1,29 @@
 import { Suspense } from "react";
+import connectDB from "@/lib/mogodb";
+import User from "@/models/User";
 import { requireUserOrRedirect } from "@/lib/auth-helpers";
+import { ProfileClient } from "@/components/account/ProfileClient";
+import type { UserRole } from "@/types";
 
 async function ProfileContent() {
-  const user = await requireUserOrRedirect("/account");
+  const sessionUser = await requireUserOrRedirect("/account");
+  await connectDB();
+
+  const dbUser = await User.findById(sessionUser.id).lean();
+  const createdAt =
+    dbUser && "createdAt" in dbUser && dbUser.createdAt
+      ? new Date(String(dbUser.createdAt)).toISOString()
+      : new Date().toISOString();
 
   return (
-    <div className="rounded-xl border border-zinc-200 bg-white p-6">
-      <h1 className="text-2xl font-bold text-zinc-900">My Profile</h1>
-      <dl className="mt-6 space-y-4 text-sm">
-        <div>
-          <dt className="text-zinc-500">Full Name</dt>
-          <dd className="mt-0.5 font-semibold text-zinc-900">{user.name}</dd>
-        </div>
-        <div>
-          <dt className="text-zinc-500">Email</dt>
-          <dd className="mt-0.5 font-semibold text-zinc-900">{user.email}</dd>
-        </div>
-        <div>
-          <dt className="text-zinc-500">Role</dt>
-          <dd className="mt-0.5 inline-block rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs font-semibold text-zinc-800">
-            {user.role}
-          </dd>
-        </div>
-      </dl>
-    </div>
+    <ProfileClient
+      profile={{
+        name: dbUser?.name ?? sessionUser.name,
+        email: dbUser?.email ?? sessionUser.email,
+        role: (dbUser?.role ?? sessionUser.role) as UserRole,
+        createdAt,
+      }}
+    />
   );
 }
 
@@ -31,7 +31,7 @@ export default function AccountPage() {
   return (
     <Suspense
       fallback={
-        <div className="h-48 animate-pulse rounded-xl border border-zinc-200 bg-white" />
+        <div className="mx-auto h-64 max-w-2xl animate-pulse rounded-xl border border-zinc-200 bg-white" />
       }
     >
       <ProfileContent />
