@@ -93,9 +93,16 @@ export async function loginAction(
     signedIn = true;
   } catch (error) {
     if (error instanceof AuthError) {
+      if (error.type === "CredentialsSignin") {
+        return {
+          success: false,
+          message: "Invalid email or password",
+        };
+      }
+      console.error("AuthError in loginAction:", error.type, error.message);
       return {
         success: false,
-        message: "Invalid email or password",
+        message: "Authentication error. Check AUTH_SECRET in .env.local.",
       };
     }
     console.error("loginAction error:", error);

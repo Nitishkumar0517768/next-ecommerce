@@ -97,7 +97,6 @@ const orderSchema = new Schema<IOrder>(
         "RETURN_REJECTED",
       ],
       default: "PENDING",
-      index: true,
     },
 
     statusHistory: [

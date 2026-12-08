@@ -8,6 +8,7 @@ import { loginSchema } from "@/lib/validations/auth";
 import type { UserRole } from "@/types";
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
+  trustHost: true,
   session: { strategy: "jwt" },
   pages: {
     signIn: "/login",
