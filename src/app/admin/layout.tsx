@@ -30,7 +30,7 @@ async function AdminGuard({ children }: { children: React.ReactNode }) {
           <p className="text-xs font-semibold uppercase tracking-widest text-amber-400">
             Admin Console
           </p>
-          <p className="mt-1 text-lg font-bold text-white">NovaMart</p>
+          <p className="mt-1 text-lg font-bold text-white">GeoMart</p>
         </div>
 
         <nav className="flex flex-1 flex-col gap-1 p-4">

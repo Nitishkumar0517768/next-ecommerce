@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "NovaMart — Modern E-Commerce Store",
+  title: "GeoMart — Modern E-Commerce Store",
   description:
     "Full-stack Next.js e-commerce store with Cash on Delivery checkout, order tracking, and admin management.",
 };

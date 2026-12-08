@@ -1,4 +1,4 @@
-# NovaMart — Full-Stack Next.js E-Commerce Store
+# GeoMart — Full-Stack Next.js E-Commerce Store
 
 A complete full-stack e-commerce application built with **Next.js App Router**, **TypeScript**, **Tailwind CSS**, **MongoDB + Mongoose**, **Auth.js v5**, **Zustand**, **React Hook Form**, and **Zod**, featuring both a **Storefront** and an **Admin Panel** with Cash on Delivery (COD) checkout.
 
@@ -66,8 +66,8 @@ A complete full-stack e-commerce application built with **Next.js App Router**, 
 
 ## Test Accounts (Created by `npm run seed`)
 
-- **Admin**: `admin@novamart.com` / `Admin@12345`
-- **Customer**: `user@novamart.com` / `User@12345`
+- **Admin**: `admin@geomart.com` / `Admin@12345`
+- **Customer**: `user@geomart.com` / `User@12345`
 
 ---
 

@@ -42,7 +42,7 @@ export function ProfileClient({ profile }: ProfileProps) {
 
   async function handleLogout() {
     useCartStore.getState().clearCart();
-    sessionStorage.removeItem("novamart-cart-synced-user");
+    sessionStorage.removeItem("geomart-cart-synced-user");
     await signOut({ callbackUrl: "/" });
   }
 

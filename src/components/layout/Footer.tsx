@@ -4,7 +4,7 @@ export function Footer() {
   return (
     <footer className="border-t border-zinc-200 bg-white">
       <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 py-8 text-sm text-zinc-600 sm:flex-row sm:px-6 lg:px-8">
-        <p>&copy; 2026 NovaMart. Cash on Delivery Store.</p>
+        <p>&copy; 2026 GeoMart. Cash on Delivery Store.</p>
         <div className="flex flex-wrap items-center gap-6">
           <Link href="/products" className="hover:text-zinc-900">
             Products

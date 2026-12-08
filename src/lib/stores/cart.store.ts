@@ -76,7 +76,7 @@ export const useCartStore = create<CartState>()(
       setItems: (items) => set({ items }),
     }),
     {
-      name: "novamart-cart",
+      name: "geomart-cart",
     }
   )
 );

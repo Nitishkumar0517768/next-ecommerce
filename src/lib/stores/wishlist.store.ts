@@ -37,7 +37,7 @@ export const useWishlistStore = create<WishlistState>()(
       clear: () => set({ productIds: [] }),
     }),
     {
-      name: "novamart-wishlist",
+      name: "geomart-wishlist",
     }
   )
 );

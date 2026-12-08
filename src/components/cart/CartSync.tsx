@@ -5,7 +5,7 @@ import { useHydrated } from "@/hooks/useHydrated";
 import { useCartStore } from "@/lib/stores/cart.store";
 import { syncCartOnLoginAction } from "@/actions/cart.actions";
 
-const SYNC_KEY = "novamart-cart-synced-user";
+const SYNC_KEY = "geomart-cart-synced-user";
 
 export function CartSync({ userId }: { userId: string | null }) {
   const hydrated = useHydrated();

@@ -308,11 +308,11 @@ async function seed() {
 
   const adminPasswordHash = await bcrypt.hash("Admin@12345", 10);
   await User.findOneAndUpdate(
-    { email: "admin@novamart.com" },
+    { email: "admin@geomart.com" },
     {
       $setOnInsert: {
         name: "Store Admin",
-        email: "admin@novamart.com",
+        email: "admin@geomart.com",
         password: adminPasswordHash,
         role: "ADMIN",
       },
@@ -322,11 +322,11 @@ async function seed() {
 
   const userPasswordHash = await bcrypt.hash("User@12345", 10);
   await User.findOneAndUpdate(
-    { email: "user@novamart.com" },
+    { email: "user@geomart.com" },
     {
       $setOnInsert: {
         name: "Demo Customer",
-        email: "user@novamart.com",
+        email: "user@geomart.com",
         password: userPasswordHash,
         role: "USER",
       },

@@ -40,7 +40,7 @@ export function NavbarClient({ user }: { user: SessionUser | null }) {
           <Link href="/" className="flex items-center">
             <Image
               src="/images/logo.svg"
-              alt="NovaMart"
+              alt="GeoMart"
               width={144}
               height={32}
               priority
