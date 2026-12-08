@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import connectDB from "@/lib/mogodb";
 import User from "@/models/User";
 import { requireUserOrRedirect } from "@/lib/auth-helpers";
@@ -6,6 +7,7 @@ import { ProfileClient } from "@/components/account/ProfileClient";
 import type { UserRole } from "@/types";
 
 async function ProfileContent() {
+  await connection();
   const sessionUser = await requireUserOrRedirect("/account");
   await connectDB();
 
