@@ -1,4 +1,5 @@
 import { cacheLife } from "next/cache";
+import { connection } from "next/server";
 import { Star, BadgeCheck } from "lucide-react";
 import { getSessionUser } from "@/lib/auth-helpers";
 import {
@@ -22,6 +23,7 @@ export async function ProductReviewsSection({
   rating: number;
   numReviews: number;
 }) {
+  await connection();
   const user = await getSessionUser();
   const reviews = await getCachedReviews(productId);
 

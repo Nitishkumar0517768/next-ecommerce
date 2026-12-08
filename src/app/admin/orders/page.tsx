@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { connection } from "next/server";
 import { requireAdminOrRedirect } from "@/lib/auth-helpers";
 import { getAdminOrders } from "@/lib/services/order.service";
 import { OrderStatusBadge } from "@/components/orders/OrderStatusBadge";
@@ -21,6 +22,7 @@ async function AdminOrdersContent({
 }: {
   searchParams: Promise<{ status?: string; search?: string; page?: string }>;
 }) {
+  await connection();
   await requireAdminOrRedirect("/admin/orders");
   const { status = "PENDING", search = "", page = "1" } = await searchParams;
   const pageNum = Math.max(1, Number(page) || 1);

@@ -1,9 +1,11 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { requireAdminOrRedirect } from "@/lib/auth-helpers";
 import { getAllReviewsForAdmin } from "@/lib/services/review.service";
 import { AdminDeleteReviewButton } from "@/components/admin/AdminDeleteReviewButton";
 
 async function AdminReviewsContent() {
+  await connection();
   await requireAdminOrRedirect("/admin/reviews");
   const reviews = await getAllReviewsForAdmin();
 

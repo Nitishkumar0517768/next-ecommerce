@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { connection } from "next/server";
 import {
   LayoutDashboard,
   Package,
@@ -19,6 +20,7 @@ const adminNav = [
 ];
 
 async function AdminGuard({ children }: { children: React.ReactNode }) {
+  await connection();
   const admin = await requireAdminOrRedirect("/admin");
 
   return (

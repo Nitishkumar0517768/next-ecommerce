@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { CheckCircle2 } from "lucide-react";
 import { requireUserOrRedirect } from "@/lib/auth-helpers";
 import { getOrderByIdForViewer } from "@/lib/services/order.service";
@@ -11,6 +12,7 @@ async function OrderSuccessContent({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await connection();
   const { id } = await params;
   const user = await requireUserOrRedirect(`/orders/${id}/success`);
   const order = await getOrderByIdForViewer(

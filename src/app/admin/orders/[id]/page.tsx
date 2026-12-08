@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { requireAdminOrRedirect } from "@/lib/auth-helpers";
 import { getOrderByIdForViewer } from "@/lib/services/order.service";
 import { OrderStatusBadge } from "@/components/orders/OrderStatusBadge";
@@ -12,6 +13,7 @@ async function AdminOrderDetailContent({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await connection();
   const { id } = await params;
   const admin = await requireAdminOrRedirect(`/admin/orders/${id}`);
   const order = await getOrderByIdForViewer(id, admin.id, true);

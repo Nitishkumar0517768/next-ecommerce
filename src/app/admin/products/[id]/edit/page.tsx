@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { requireAdminOrRedirect } from "@/lib/auth-helpers";
 import { getProductById } from "@/lib/services/product.service";
 import { ProductForm } from "@/components/admin/ProductForm";
@@ -10,6 +11,7 @@ async function EditProductContent({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await connection();
   const { id } = await params;
   await requireAdminOrRedirect(`/admin/products/${id}/edit`);
 

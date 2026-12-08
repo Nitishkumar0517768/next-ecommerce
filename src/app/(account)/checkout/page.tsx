@@ -1,8 +1,10 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { requireUserOrRedirect } from "@/lib/auth-helpers";
 import { CheckoutForm } from "@/components/orders/CheckoutForm";
 
 async function CheckoutContent() {
+  await connection();
   const user = await requireUserOrRedirect("/checkout");
   return <CheckoutForm defaultName={user.name} />;
 }

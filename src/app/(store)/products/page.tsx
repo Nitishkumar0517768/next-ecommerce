@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { connection } from "next/server";
 import { getProducts } from "@/lib/services/product.service";
 import { productQuerySchema } from "@/lib/validations/product";
 import { ProductCard } from "@/components/store/ProductCard";
@@ -24,6 +25,7 @@ async function ProductsList({
 }: {
   searchParams: SearchParamsPromise;
 }) {
+  await connection();
   const raw = normalizeParams(await searchParams);
   const parsed = productQuerySchema.safeParse(raw);
   const query = parsed.success

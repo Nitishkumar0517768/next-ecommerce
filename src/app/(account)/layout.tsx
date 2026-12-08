@@ -1,9 +1,11 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { requireUserOrRedirect } from "@/lib/auth-helpers";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 
 async function AccountGuard({ children }: { children: React.ReactNode }) {
+  await connection();
   await requireUserOrRedirect("/orders");
 
   return (

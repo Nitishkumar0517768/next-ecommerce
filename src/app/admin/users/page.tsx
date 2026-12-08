@@ -1,10 +1,12 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import connectDB from "@/lib/mogodb";
 import { requireAdminOrRedirect } from "@/lib/auth-helpers";
 import User from "@/models/User";
 import Order from "@/models/Order";
 
 async function AdminUsersContent() {
+  await connection();
   await requireAdminOrRedirect("/admin/users");
   await connectDB();
 

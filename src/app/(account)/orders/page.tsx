@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { connection } from "next/server";
 import { requireUserOrRedirect } from "@/lib/auth-helpers";
 import { getUserOrders } from "@/lib/services/order.service";
 import { OrderStatusBadge } from "@/components/orders/OrderStatusBadge";
@@ -17,6 +18,7 @@ async function OrdersListContent({
 }: {
   searchParams: Promise<{ status?: string }>;
 }) {
+  await connection();
   const user = await requireUserOrRedirect("/orders");
   const { status = "all" } = await searchParams;
   const orders = await getUserOrders(user.id, status);

@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { connection } from "next/server";
 import { requireAdminOrRedirect } from "@/lib/auth-helpers";
 import {
   getOrderAndCatalogStats,
@@ -27,6 +28,7 @@ function StatCard({
 }
 
 async function RevenueCardsSection() {
+  await connection();
   const rev = await getRevenueStats();
 
   return (
@@ -47,6 +49,7 @@ async function RevenueCardsSection() {
 }
 
 async function DashboardOverview() {
+  await connection();
   await requireAdminOrRedirect("/admin");
   const stats = await getOrderAndCatalogStats();
 

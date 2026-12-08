@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { connection } from "next/server";
 import { requireAdminOrRedirect } from "@/lib/auth-helpers";
 import { getCategories, getProducts } from "@/lib/services/product.service";
 import { DeleteProductButton } from "@/components/admin/DeleteProductButton";
@@ -10,6 +11,7 @@ async function AdminProductsContent({
 }: {
   searchParams: Promise<{ search?: string; category?: string; page?: string }>;
 }) {
+  await connection();
   await requireAdminOrRedirect("/admin/products");
   const { search = "", category = "", page = "1" } = await searchParams;
   const pageNum = Math.max(1, Number(page) || 1);
